@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>هوش مصنوعی طراحی اسم</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@700&family=Amiri&family=Rakkas&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; background: #0d0d0d; color: white; margin: 0; text-align: center; }
+        #intro { position: fixed; top:0; left:0; width:100%; height:100%; background: #000; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; animation: fadeOut 1s ease-in-out 4s forwards; }
+        .logo-s { font-size: 8rem; color: #00d4ff; text-shadow: 0 0 20px #00d4ff; }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+        
+        .main-container { padding: 20px; }
+        h1 { color: #00d4ff; margin-bottom: 20px; }
+        input { padding: 15px; width: 80%; max-width: 300px; border-radius: 10px; border: none; margin-bottom: 20px; outline: none; }
+        
+        .preview { padding: 20px; margin: 10px auto; background: #222; border-radius: 10px; width: 90%; max-width: 500px; font-size: 2.5rem; cursor: pointer; border: 3px solid transparent; transition: 0.3s; }
+        .preview.selected { border-color: #00d4ff; box-shadow: 0 0 15px #00d4ff; }
+        
+        .font-lalezar { font-family: 'Lalezar', cursive; color: #ff00ff; }
+        .font-rakkas { font-family: 'Rakkas', serif; color: #ffff00; }
+        .font-amiri { font-family: 'Amiri', serif; color: #00ff00; }
+        .font-vazir { font-family: 'Vazirmatn', sans-serif; color: #00d4ff; }
+        
+        .download-btn { background: #00d4ff; padding: 15px 40px; border: none; border-radius: 10px; color: black; font-weight: bold; font-size: 1.2rem; cursor: pointer; margin-top: 20px; }
+        .download-btn:disabled { background: #555; cursor: not-allowed; }
+        #downloadStatus { margin-top: 10px; color: #ccc; font-size: 0.9rem; }
+        .error-msg { color: #ff6b6b; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="intro">
+        <div class="logo-s">S</div>
+        <h2>SHAYAN STUDIO</h2>
+    </div>
+
+    <div class="main-container">
+        <h1>هوش مصنوعی طراحی اسم</h1>
+        <input type="text" id="nameInput" placeholder="نام خود را وارد کنید..." oninput="updateNames()">
+
+        <div id="resultBox">
+            <div class="preview font-lalezar" onclick="toggleSelect(this)">پیش‌نمایش</div>
+            <div class="preview font-rakkas" onclick="toggleSelect(this)">پیش‌نمایش</div>
+            <div class="preview font-amiri" onclick="toggleSelect(this)">پیش‌نمایش</div>
+            <div class="preview font-vazir" onclick="toggleSelect(this)">پیش‌نمایش</div>
+        </div>
+
+        <button id="dlBtn" class="download-btn" onclick="downloadSelected()" disabled>دانلود تصویر انتخاب شده</button>
+        <div id="downloadStatus"></div>
+    </div>
+
+    <!-- تغییر آدرس CDN به یک منبع پایدارتر -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+    
+    <script>
+        // تابع برای به‌روزرسانی متن پیش‌نمایش‌ها
+        function updateNames() {
+            const val = document.getElementById('nameInput').value || "پیش‌نمایش";
+            document.querySelectorAll('.preview').forEach(p => p.innerText = val);
+        }
+
+        // انتخاب/لغو انتخاب یک پیش‌نمایش
+        function toggleSelect(element) {
+            element.classList.toggle('selected');
+            const hasSelected = document.querySelectorAll('.preview.selected').length > 0;
+            document.getElementById('dlBtn').disabled = !hasSelected;
+            updateDownloadStatus();
+        }
+
+        // تابع دانلود با مدیریت خطا
+        async function downloadSelected() {
+            const selected = document.querySelectorAll('.preview.selected');
+            if (selected.length === 0) return;
+
+            // بررسی وجود html2canvas
+            if (typeof html2canvas === 'undefined') {
+                document.getElementById('downloadStatus').innerHTML = '<span class="error-msg">خطا: کتابخانه html2canvas بارگذاری نشد. لطفاً اتصال اینترنت را بررسی کنید.</span>';
+                return;
+            }
+
+            const statusDiv = document.getElementById('downloadStatus');
+            statusDiv.innerText = "در حال دانلود...";
+            document.getElementById('dlBtn').disabled = true;
+
+            try {
+                for (let i = 0; i < selected.length; i++) {
+                    const item = selected[i];
+                    // تنظیمات بهبودیافته برای کیفیت بالاتر و پس‌زمینه مشخص
+                    const canvas = await html2canvas(item, {
+                        backgroundColor: '#222',
+                        scale: 2,
+                        useCORS: true,
+                        logging: false
+                    });
+                    const link = document.createElement('a');
+                    
+                    // استخراج نام فونت از کلاس
+                    let fontName = 'unknown_font';
+                    if (item.classList.contains('font-lalezar')) fontName = 'Lalezar';
+                    else if (item.classList.contains('font-rakkas')) fontName = 'Rakkas';
+                    else if (item.classList.contains('font-amiri')) fontName = 'Amiri';
+                    else if (item.classList.contains('font-vazir')) fontName = 'Vazirmatn';
+                    
+                    const inputValue = document.getElementById('nameInput').value.trim();
+                    const fileName = inputValue ? `${inputValue}_${fontName}.png` : `Design_${fontName}_${i+1}.png`;
+                    
+                    link.download = fileName;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+                statusDiv.innerText = "✅ دانلودها کامل شد!";
+            } catch (error) {
+                console.error(error);
+                statusDiv.innerHTML = `<span class="error-msg">❌ خطا در حین دانلود: ${error.message}</span>`;
+            } finally {
+                // فعال‌سازی مجدد دکمه بعد از ۳ ثانیه
+                setTimeout(() => {
+                    const hasSelected = document.querySelectorAll('.preview.selected').length > 0;
+                    document.getElementById('dlBtn').disabled = !hasSelected;
+                    if (!hasSelected) statusDiv.innerText = "";
+                }, 3000);
+            }
+        }
+
+        // به‌روزرسانی متن دکمه بر اساس تعداد انتخاب‌ها
+        function updateDownloadStatus() {
+            const selectedCount = document.querySelectorAll('.preview.selected').length;
+            const btn = document.getElementById('dlBtn');
+            if (selectedCount > 0) {
+                btn.innerText = `دانلود ${selectedCount} تصویر`;
+                btn.disabled = false;
+            } else {
+                btn.innerText = "دانلود تصویر انتخاب شده";
+                btn.disabled = true;
+            }
+        }
+
+        // اجرای اولیه
+        document.addEventListener('DOMContentLoaded', updateNames);
+    </script>
+</body>
+</html>
